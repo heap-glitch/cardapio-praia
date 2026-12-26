@@ -106,7 +106,7 @@ button.meal:hover b{text-decoration:underline}
 <div class="w" style="position:relative"><button class="siri espia s1" data-siri="1" aria-label="Siri escondido" hidden><svg aria-hidden="true"><use href="#siri"/></svg></button><div id="cal" style="position:relative;z-index:1"></div>
 <div class="sync" hidden><p role="status"></p><button class="btn alt" data-troca>Trazer alterações por texto</button></div>
 <div class="bar"><p>Mude o número de pessoas de um dia e as receitas e as compras recalculam. <b>Para editar, toque no prato e depois em “Editar ingredientes”.</b></p>
-<button class="btn alt" id="reset">Voltar às pessoas da planilha</button><button class="btn" id="dl" hidden>Imprimir</button></div>
+<button class="btn alt" id="reset">Voltar às pessoas da planilha</button><button class="btn" id="pdr" hidden>Gerar PDF das receitas</button><button class="btn alt" id="dl" hidden>Imprimir</button></div>
 <details id="ver" hidden><summary>Versões guardadas neste aparelho (<span id="vn">0</span>)</summary><p>São edições que não estão em uso agora. Abra, confira e salve para voltar a usar. Nada é trocado sozinho.</p><ul id="vl"></ul><button class="btn alt" id="cp">Copiar edições</button><textarea id="ct" readonly hidden rows="4" aria-label="Edições em texto"></textarea><p id="cm" role="status"></p></details></div>
 <style>
 #ver{background:var(--sun);border-radius:16px;padding:6px 16px;margin-bottom:28px}#ver summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#ver p{margin:4px 0 8px}
@@ -173,7 +173,7 @@ dialog::backdrop{background:#0b8fa380}
 .tip{grid-column:1/-1;margin:6px 0 0;background:var(--sun);border-radius:12px;padding:10px 14px}
 @media(max-width:620px){dialog{border-radius:0;height:100dvh;margin:0}.rec{grid-template-columns:1fr}}
 [hidden]{display:none!important}
-.top .x{justify-self:end}.ed{justify-self:end}@media(max-width:620px){.top .ed{grid-column:1/-1;justify-self:stretch}}.top .btn.ed{background:#fff;color:#073642}
+.top .x{justify-self:end}.ed{justify-self:end}@media(max-width:620px){.top .ed{grid-column:1/-1;justify-self:stretch}}.top .ed .btn{background:#fff;color:#073642}.ed{display:flex;flex-wrap:wrap;gap:8px}.ed .btn{flex:1 1 auto}
 .ef,.er{padding:16px 20px;margin:0;border:0}.er{border-bottom:1px solid var(--line)}
 .er legend{font:600 24px Fredoka,sans-serif;padding:18px 0 0}.er h4{margin:16px 0 6px;font-size:16px}
 .ef label,.er>label,.two label{display:block;font-weight:500;font-size:15px;margin-top:12px}
@@ -323,9 +323,9 @@ function cal(){$('cal').innerHTML=D.map((d,i)=>`<article class="day${d.d==today?
 const p=D.flatMap((d,i)=>[1,2].filter(j=>meal(i,j).ny&&!meal(i,j).recs.length).map(j=>`${d.m[j].l.toLowerCase()} de ${d.s}`));$('pb').innerHTML=X.m.map((_,j)=>{const m=meal(8,j);return`<article><h3>${esc(m.n)}</h3>${m.recs.map(r=>`<p><b>${esc(r.n)}</b><br>${r.ing.map(a=>esc(nm(a))+(a.q==null?'':' '+fmt(a,a.q/10*ppl(8),1))).join(', ')}</p>`).join('')||'<p>Nada incluído ainda.</p>'}<button class="btn" id="m8-${j}" data-m="8,${j}">Ver e editar ${j?'bebidas':'petiscos'}</button></article>`}).join('');versoes();
 $('nyn').textContent=p.length?`Ainda sem receita, então fora da soma: ${p.join(', ')}. `:''}
 const recipe=(x,n,h='h3')=>`<section class="rec"><${h}>${esc(x.n)}<span>${esc(x.t)}</span></${h}><ul>${x.ing.map(a=>`<li class="i"><span>${esc(nm(a))}</span><b>${a.q==null?'a gosto':fmt(a,a.q/10*n)+(a.k?spoon(a.k,a.q/10*n):'')}</b></li>`).join('')}${x.g?`<li class="i"><span>${esc(x.g)}</span><b>a gosto</b></li>`:''}</ul><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${x.tip?`<p class="tip">${esc(x.tip)}</p>`:''}</section>`;
-let open=null,dr=null,hk=null,listo={};
+let baixa=null,open=null,dr=null,hk=null,listo={};
 function dlg(){if(dr)return edit();const[i,j]=open,d=dia(i),m=meal(i,j),n=ppl(i);
-$('dlg').innerHTML=`<div class="top"><div><p>${m.l}, ${d.w.toLowerCase()} ${d.s}</p><h2 id="dt">${esc(m.n)}</h2></div><button class="x" id="x" aria-label="Fechar">×</button><div>${i==8?'Quantidades para todos os dias da viagem':step(i,'d')+' pessoas neste dia'}</div><button class="btn ed" id="edit">Editar ingredientes</button></div>`+(m.recs.map(r=>recipe(r,n)).join('')||`<div class="rec"><p class="tip">${m.livre?'Refeição livre na planilha, sem receita e sem compras.':m.ny?'O prato ainda não foi definido, então esta refeição não entra na lista de compras. Toque em Editar ingredientes para incluir receitas.':'Dia de aproveitar o que sobrou, sem compras novas. Use o que ficou na geladeira há no máximo 3 dias e reaqueça até sair vapor do centro.'}</p></div>`)}
+$('dlg').innerHTML=`<div class="top"><div><p>${m.l}, ${d.w.toLowerCase()} ${d.s}</p><h2 id="dt">${esc(m.n)}</h2></div><button class="x" id="x" aria-label="Fechar">×</button><div>${i==8?'Quantidades para todos os dias da viagem':step(i,'d')+' pessoas neste dia'}</div><div class="ed">${baixa&&m.recs.length?'<button class="btn" id="pd1">PDF da receita</button> ':''}<button class="btn" id="edit">Editar ingredientes</button></div></div>`+(m.recs.map(r=>recipe(r,n)).join('')||`<div class="rec"><p class="tip">${m.livre?'Refeição livre na planilha, sem receita e sem compras.':m.ny?'O prato ainda não foi definido, então esta refeição não entra na lista de compras. Toque em Editar ingredientes para incluir receitas.':'Dia de aproveitar o que sobrou, sem compras novas. Use o que ficou na geladeira há no máximo 3 dias e reaqueça até sair vapor do centro.'}</p></div>`)}
 /* edição */
 const row0=(a,n)=>{const q=a.q==null?null:a.q/10*n,u=un(a);let v='';if(q!=null){const r=u=='g'||u=='ml'?(q<20?Math.round(q*10)/10:Math.round(q/5)*5):up(q,.5);v=String(r).replace('.',',')}return{n:nm(a),c:cat(a)||'Outros',u,v,v0:v,u0:u,n0:nm(a),q0:a.q,k0:a.k}};
 const toDr=r=>({n:r.n,t:r.t,g:r.g,tip:r.tip,s:r.s.join('\n'),ing:r.ing.map(a=>row0(a,dr.p))});
@@ -424,6 +424,7 @@ const note=(t,ok)=>{for(const e of document.querySelectorAll('.sync')){e.querySe
 document.addEventListener('click',e=>{const q=s=>e.target.closest(s),s=q('[data-s]'),m=q('[data-m]'),id=e.target.id;let x;
  if(s){const[i,v]=s.dataset.s.split(',').map(Number);setP(i,Math.min(40,Math.max(1,ppl(i)+v)));all();$(s.id)?.focus()}
  else if(m){open=m.dataset.m.split(',').map(Number);dlg();$('dlg').showModal();$('dlg').scrollTop=0}
+ else if(id=='pd1')baixa.save({filename:'receita-'+(norm(meal(...open).n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'praia')+'.pdf',data:pdfReceitas(open)}).catch(()=>{});
  else if(id=='edit')startEdit();
  else if(q('[data-troca]')){$('tm').textContent='';$('tenv').hidden=true;$('tro').showModal()}
  else if(id=='tx'||e.target==$('tro'))$('tro').close();
@@ -448,27 +449,48 @@ $('dlg').addEventListener('close',()=>{if(dr?.dirty){$('dlg').showModal();return
 /* PDF A4 em 1 coluna, feito aqui mesmo, sem biblioteca */
 const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
 const larg=(t,z)=>[...t.normalize('NFD').replace(/[\u0300-\u036f]/g,'')].reduce((a,c)=>a+(HB[c.charCodeAt(0)-32]??556),0)*z/1000;
-function pdfLista(soFalta){const o=totals(st.f,st.t),W=595,H=842,M=50,pg=[];let y=0,c;
+const HA=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const lr=(t,z)=>[...t.normalize('NFD').replace(/[\u0300-\u036f]/g,'')].reduce((a,c)=>a+(HA[c.charCodeAt(0)-32]??556),0)*z/1000;
+function folha(){const W=595,H=842,M=50,pg=[],P={W,H,M,y:0,pg};let c;
  const L=t=>t.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/[^\x20-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
- const tx=(t,x,z,f,cor='0.03 0.21 0.26')=>c.push(`BT /F${f} ${z} Tf ${cor} rg ${x.toFixed(1)} ${y.toFixed(1)} Td (${L(t)}) Tj ET`);
- const nova=()=>{c=[];pg.push(c);y=H-M},cabe=h=>{if(y-h<M)nova()};
- const quebra=(t,w,z)=>{const r=[];let l='';for(const p of t.split(' ')){const n=l?l+' '+p:p;if(larg(n,z)>w&&l){r.push(l);l=p}else l=n}r.push(l);return r};
- nova();y-=14;tx('Lista de compras da praia',M,20,2);y-=18;tx(`${D[st.f].s} a ${D[st.t].s}. ${soFalta?'Só o que falta comprar':'Lista completa'}. Gerado em ${new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}.`,M,10,1,'0.27 0.4 0.44');y-=12;
- const g=[...grp(o).map(([n,ks])=>[n,ks.map(k=>({k,n:nm(o[k].it),q:(tem(k)&&!completo(k,o[k])&&o[k].x?'falta ':'')+qty(k,o[k]),s:[tem(k)&&o[k].x?`precisa ${fmt(o[k].it,o[k].x,1)}, tem ${fmt({u:un(o[k].it)},tem(k))}`:'',pack(k,falta(k,o[k]))].filter(Boolean).join(' · '),ok:ck(k)||completo(k,o[k])}))]),['Sem quantidade',EXTRA.map(([k,n])=>({k,n,q:'',s:'',ok:ck(k)}))]];
- let n=0;for(const[t,it]of g){const v=it.filter(i=>!soFalta||!i.ok);if(!v.length)continue;cabe(66);y-=22;tx(t,M,13.5,2,'0.04 0.5 0.57');y-=6;c.push(`0.04 0.56 0.64 RG 1 w ${M} ${y} m ${W-M} ${y} l S`);
-  for(const i of v){n++;const ls=quebra(i.n,W-2*M-24-larg(i.q,11.5)-14,11.5),h=8+ls.length*14+(i.s?12:0);cabe(h+4);y-=16;const y0=y;
-   c.push(`0.27 0.4 0.44 RG 1 w ${M} ${y-2} 11 11 re S`);if(i.ok)c.push(`0.04 0.5 0.57 RG 2 w ${M+2} ${y+4} m ${M+5} ${y+.5} l ${M+10} ${y+8} l S`);
-   if(i.q)tx(i.q,W-M-larg(i.q,11.5),11.5,2);ls.forEach((l,a)=>{if(a)y-=14;tx(l,M+22,11.5,1)});if(i.s){y-=12;tx(i.s,M+22,9,1,'0.27 0.4 0.44')}
-   y-=6;c.push(`0.8 0.89 0.91 RG .5 w ${M} ${y} m ${W-M} ${y} l S`)}}
- if(!n){y-=30;tx('Nada falta comprar.',M,13,1)}
- pg.forEach((q,i)=>{c=q;y=26;tx(`${i+1} de ${pg.length}`,W-M-larg(`${i+1} de ${pg.length}`,9),9,1,'0.27 0.4 0.44')});
+ P.cru=t=>c.push(t);P.nova=()=>{c=[];pg.push(c);P.y=H-M};P.cabe=h=>{if(P.y-h<M){P.nova();return true}};
+ P.tx=(t,x,z,f,cor='0.03 0.21 0.26')=>c.push(`BT /F${f} ${z} Tf ${cor} rg ${x.toFixed(1)} ${P.y.toFixed(1)} Td (${L(t)}) Tj ET`);
+ P.quebra=(t,w,z,m=lr)=>{const r=[];let l='';for(const p of t.split(' ')){const n=l?l+' '+p:p;if(m(n,z)>w&&l){r.push(l);l=p}else l=n}r.push(l);return r};
+ P.par=(t,x,w,z,alt,cor)=>{for(const l of P.quebra(t,w,z)){P.cabe(alt);P.y-=alt;P.tx(l,x,z,1,cor)}};
+ P.fio=(cor='0.8 0.89 0.91',e=.5)=>c.push(`${cor} RG ${e} w ${M} ${P.y} m ${W-M} ${P.y} l S`);
+ P.fim=()=>{pg.forEach((q,i)=>{c=q;P.y=26;const t=`${i+1} de ${pg.length}`;P.tx(t,W-M-lr(t,9),9,1,CZ)});
  const ob=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_,i)=>5+2*i+' 0 R').join(' ')}]>>`,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'];
  pg.forEach((q,i)=>{const d=q.join('\n');ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+2*i} 0 R>>`,`<</Length ${d.length}>>stream\n${d}\nendstream`)});
  let d='%PDF-1.4\n';const at=ob.map((x,i)=>{const a=d.length;d+=`${i+1} 0 obj\n${x}\nendobj\n`;return a}),xr=d.length;d+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
- return new Blob([Uint8Array.from(d,x=>x.charCodeAt(0))],{type:'application/pdf'})}
+ return new Blob([Uint8Array.from(d,x=>x.charCodeAt(0))],{type:'application/pdf'})};P.nova();return P}
+const CZ='0.27 0.4 0.44',AZ='0.04 0.5 0.57',agora=()=>new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function pdfLista(soFalta){const o=totals(st.f,st.t),P=folha(),{W,M,tx,cabe,quebra}=P,c={push:P.cru};
+ P.y-=14;tx('Lista de compras da praia',M,20,2);P.y-=18;tx(`${D[st.f].s} a ${D[st.t].s}. ${soFalta?'Só o que falta comprar':'Lista completa'}. Gerado em ${agora()}.`,M,10,1,CZ);P.y-=12;
+ const g=[...grp(o).map(([n,ks])=>[n,ks.map(k=>({k,n:nm(o[k].it),q:(tem(k)&&!completo(k,o[k])&&o[k].x?'falta ':'')+qty(k,o[k]),s:[tem(k)&&o[k].x?`precisa ${fmt(o[k].it,o[k].x,1)}, tem ${fmt({u:un(o[k].it)},tem(k))}`:'',pack(k,falta(k,o[k]))].filter(Boolean).join(' · '),ok:ck(k)||completo(k,o[k])}))]),['Sem quantidade',EXTRA.map(([k,n])=>({k,n,q:'',s:'',ok:ck(k)}))]];
+ let n=0;for(const[t,it]of g){const v=it.filter(i=>!soFalta||!i.ok);if(!v.length)continue;cabe(66);P.y-=22;tx(t,M,13.5,2,AZ);P.y-=6;P.fio('0.04 0.56 0.64',1);
+  for(const i of v){n++;const ls=quebra(i.n,W-2*M-24-larg(i.q,11.5)-14,11.5),h=8+ls.length*14+(i.s?12:0);cabe(h+4);P.y-=16;const y=P.y;
+   c.push(`${CZ} RG 1 w ${M} ${y-2} 11 11 re S`);if(i.ok)c.push(`${AZ} RG 2 w ${M+2} ${y+4} m ${M+5} ${y+.5} l ${M+10} ${y+8} l S`);
+   if(i.q)tx(i.q,W-M-larg(i.q,11.5),11.5,2);ls.forEach((l,a)=>{if(a)P.y-=14;tx(l,M+22,11.5,1)});if(i.s){P.y-=12;tx(i.s,M+22,9,1,CZ)}
+   P.y-=6;P.fio()}}
+ if(!n){P.y-=30;tx('Nada falta comprar.',M,13,1)}
+ return P.fim()}
+/* receitas: todas, ou só a refeição [i,j] */
+function pdfReceitas(so){const P=folha(),{W,M,tx,cabe}=P,LW=W-2*M;
+ const rec=(x,n)=>{cabe(110);P.y-=24;tx(x.n,M,14,2,AZ);if(x.t)tx(x.t,M+larg(x.n,14)+10,10,1,CZ);P.y-=6;P.fio('0.04 0.56 0.64',1);
+  for(const a of x.ing){const q=a.q==null?'a gosto':fmt(a,a.q/10*n);cabe(20);P.y-=15;tx(nm(a),M,11,1);tx(q,W-M-larg(q,11),11,2);P.y-=5;P.fio()}
+  if(x.g){P.y-=2;P.par(x.g+' a gosto',M,LW,10,13,CZ)}
+  if(x.s.length){cabe(40);P.y-=20;tx('Modo de preparo',M,11,2);x.s.forEach((s,i)=>{const ls=P.quebra(s,LW-20,11);cabe(ls.length*14+4);P.y-=4;ls.forEach((l,k)=>{P.y-=14;if(!k)tx(i+1+'.',M,11,2);tx(l,M+20,11,1)})})}
+  if(x.tip){P.y-=4;P.par('Dica: '+x.tip,M,LW,10,13,CZ)}P.y-=8};
+ const ref=(t,sub,m,n)=>{cabe(150);P.y-=26;tx(t,M,17,2);P.y-=15;P.par(sub,M,LW,10,0,CZ);m.recs.forEach(x=>rec(x,n));P.y-=10};
+ const gente=n=>`Quantidades para ${n} pessoas`;
+ if(so){const[i,j]=so,m=meal(i,j),d=dia(i);ref(m.n,i==8?'Quantidades para a viagem toda':`${m.l}, ${d.w.toLowerCase()} ${d.s}. ${gente(ppl(i))}`,m,ppl(i))}
+ else{P.y-=14;tx('Receitas da praia',M,20,2);P.y-=18;tx(`27/12 a 03/01. Gerado em ${agora()}.`,M,10,1,CZ);
+  D.forEach((d,i)=>[0,1,2].forEach(j=>{const m=meal(i,j);if(!m.recs.length||m.livre)return;if(mid(i,j)=='cafe'){if(i!=1)return;ref('Café da manhã: '+m.n,`Todos os dias, de 28/12 a 03/01. ${gente(ppl(i))}`,m,ppl(i))}else ref(m.n,`${m.l}, ${d.w.toLowerCase()} ${d.s}. ${gente(ppl(i))}`,m,ppl(i))}));
+  [0,1].forEach(j=>{const m=meal(8,j);if(m.recs.length)ref(m.n,'Quantidades para a viagem toda',m,ppl(8))})}
+ return P.fim()}
 function printDoc(){const o=totals(0,7);
 return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cardápio da praia 2026/27</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:11pt/1.4 Arial,sans-serif;color:#073642;margin:0 auto;max-width:190mm}h1{font-size:22pt;margin:0 0 8pt}h2{font-size:16pt;margin:0 0 6pt}h3{font-size:13pt;margin:0 0 4pt}h3 span{font-size:10pt;font-weight:400;margin-left:6pt}table{width:100%;border-collapse:collapse}th,td{border:1px solid #8bb;padding:6pt;text-align:left;vertical-align:top}th{background:#dff5f8}.pb{break-before:page}.day{margin-top:16pt;border-bottom:2px solid #0b8fa3;break-after:avoid}h4{margin:10pt 0 4pt;font-size:11pt;color:#0b7485;break-after:avoid}.rec{break-inside:avoid;margin:0 0 12pt;display:grid;grid-template-columns:5fr 7fr;gap:3pt 14pt}.rec h3,.tip{grid-column:1/-1}.rec ul{list-style:none;padding:0;margin:0}.i{display:flex;justify-content:space-between;gap:8pt;border-bottom:1px solid #cde}.i small{display:none}.rec ol{margin:0;padding-left:16pt}.tip{margin:0;font-style:italic}.l{columns:2;column-gap:12mm}.l section{margin-bottom:10pt}.l h3{break-after:avoid}.l div{display:flex;gap:6pt;border-bottom:1px solid #cde;padding:2.5pt 0;break-inside:avoid}.l b{margin-left:auto;text-align:right}.l small{display:block;font-weight:400}@media(prefers-reduced-motion:reduce){*{transition:none}}</style></head><body><h1>Cardápio da praia 2026/27</h1><table><tr><th>Dia</th><th>Pessoas</th><th>Almoço</th><th>Janta</th></tr>${D.map((d,i)=>`<tr><td><b>${d.s}</b> ${d.w}</td><td>${ppl(i)}</td>${[1,2].map(j=>meal(i,j)).map(m=>`<td>${esc(m.n)}${m.sug?' (sugestão)':''}${m.ny&&m.n!='A definir'&&!m.recs.length?' (prato a definir)':''}</td>`).join('')}</tr>`).join('')}</table><p>Café da manhã de 28/12 a 03/01: ${esc(meal(1,0).n)}.</p><h2 class="pb">Lista de compras</h2><div class="l">${grp(o).map(([c,ks])=>[c,ks.filter(k=>!completo(k,o[k]))]).filter(g=>g[1].length).map(([c,ks])=>`<section><h3>${c}</h3>${ks.map(k=>`<div>☐ ${esc(nm(o[k].it))}<b>${qty(k,o[k])}<small>${pack(k,falta(k,o[k]))}</small></b></div>`).join('')}</section>`).join('')}<section><h3>Na planilha, sem quantidade</h3>${EXTRA.map(([,e])=>`<div>☐ ${e}</div>`).join('')}</section></div><h2 class="pb">Receitas</h2><h4>Café da manhã, para ${ppl(1)} pessoas</h4>${meal(1,0).recs.map(r=>recipe(r,ppl(1))).join('')}${D.map((d,i)=>[1,2].some(j=>meal(i,j).recs.length)?`<h2 class="day">${d.s} ${d.w}, ${ppl(i)} pessoas</h2>${[1,2].map(j=>meal(i,j)).filter(m=>m.recs.length).map(m=>`<h4>${m.l}: ${esc(m.n)}</h4>${m.recs.map(r=>recipe(r,ppl(i))).join('')}`).join('')}`:'').join('')}<h2 class="day">Petiscos e bebidas, viagem toda</h2>${[0,1].flatMap(j=>meal(8,j).recs).map(r=>recipe(r,ppl(8))).join('')}</body></html>`}
-window.praia={D,R,ING,totals,printDoc,meal,pdfLista,base,st,falta,tem};
+window.praia={D,R,ING,totals,printDoc,meal,pdfLista,pdfReceitas,base,st,falta,tem};
 /* siri: muda de esconderijo cada vez que alguém o encontra */
 const FALAS=['Achou! Eu só vim pelo churrasco.','Ei! Eu estava de férias aqui.','Psiu! Guarda um pastel pra mim.','Fui descoberto! Vou andar de lado e fingir que nada aconteceu.'],tocas=[...document.querySelectorAll('.siri')];
 let calar;const fala=(t,b,lado)=>{const f=$('fala');f.textContent='';f.className=lado?'lado':'';clearTimeout(calar);
@@ -505,6 +527,6 @@ async function sobe(){let n=0;const ids=new Set(['cafe','petiscos','bebidas']);D
  sub('casa',q=>{casa={};for(const s of q.docs){const v=s.data()?.q;if(Number.isFinite(v)&&v>0)casa[s.id]=v}for(const k in hq)if(hq[k])casa[k]=hq[k];else delete casa[k]});
  sub('people',q=>{people={};for(const s of q.docs){const p=s.data()?.p;if(Number.isInteger(p)&&p>0&&p<=40)people[s.id]=p}for(const k in want)if(want[k]==null)delete people[k];else people[k]=want[k]});
 })();
-(async()=>{const dl=await window.claude?.use?.('downloads');if(!dl)return;$('dl').hidden=$('pdfb').hidden=false;$('pdf').onclick=async()=>{try{await dl.save({filename:'lista-de-compras-praia.pdf',data:pdfLista($('pfs').checked)})}catch{}};$('dl').onclick=async()=>{try{await dl.save({filename:'cardapio-praia.html',data:printDoc()})}catch{}}})();
+(async()=>{const dl=await window.claude?.use?.('downloads');if(!dl)return;baixa=dl;$('dl').hidden=$('pdr').hidden=$('pdfb').hidden=false;$('pdr').onclick=async()=>{try{await dl.save({filename:'receitas-praia.pdf',data:pdfReceitas()})}catch{}};if(open&&!dr)dlg();$('pdf').onclick=async()=>{try{await dl.save({filename:'lista-de-compras-praia.pdf',data:pdfLista($('pfs').checked)})}catch{}};$('dl').onclick=async()=>{try{await dl.save({filename:'cardapio-praia.html',data:printDoc()})}catch{}}})();
 }
 </script></body></html>
